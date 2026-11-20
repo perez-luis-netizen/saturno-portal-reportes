@@ -1,64 +1,272 @@
 # Catálogo de reportes estándar — grAIn ciclo 2026
 
-> Fuente: `legacy/CONTEXTO_GRAIN.md` y `legacy/scripts/`. Fase 0: confirmar campos reales y
-> resolver las preguntas marcadas con ❓.
+> Fuente: `legacy/CONTEXTO_GRAIN.md` y `legacy/scripts/`. Revisado en Fase 0 (20/11/2026)
+> leyendo el código línea a línea y reproduciendo cálculos con `legacy/datos/lotes_2026-11-16.json`.
+> Campos de la API: `docs/API_GRAIN.md`. Preguntas abiertas: `docs/PREGUNTAS_ABIERTAS.md`.
+> 🔑 = pendiente de validar con `GRAIN_API_KEY` (no disponible en Fase 0).
 
 ## Reglas comunes
-- Ciclo por defecto `742cb71b`. Hora de Venezuela (UTC-4).
-- Números venezolanos `2.687,11`; negrita WhatsApp `*texto*`.
-- **Rendimiento de lotes cerrados** = Σ t SAP / Σ (t SAP · 1000 / rendimiento_sap_kg_ha),
-  solo lotes con `lote_cerrado` y rendimiento SAP.
-- **Punto de equilibrio** (t/ha) = costo real por ha / precio (340 USD/t por defecto).
+- Ciclo por defecto `742cb71b`. Hora de Venezuela (UTC-4, sin horario de verano).
+- **La fecha del encabezado es la fecha de hoy en Caracas** (no la de los datos), salvo R02,
+  que usa la fecha de corte del P&L.
+- Los bloques de formato de este documento usan **valores ilustrativos**, no datos reales.
+- Números venezolanos `2.687,11`; negrita WhatsApp `*texto*`. Cada script tiene su propia
+  función `n()` con **distinto número de decimales por defecto** (R01: 1, R02: 0, R03: 2).
+- **Rendimiento de lotes cerrados** (t/ha) = Σ `ton_sap_a_pagar` / Σ (`ton_sap_a_pagar` · 1000 /
+  `rendimiento_sap_kg_ha`), solo lotes con `lote_cerrado` **y** `rendimiento_sap_kg_ha` **y**
+  `ton_sap_a_pagar` no nulos ni cero.
+  - Hallazgo: el denominador (ha "usadas por grAIn") coincide con `ha_sembradas` del lote en el
+    snapshot (Oriente 2.232,98 = 2.232,98; Occidente 2.341,23 ≈ 2.341,24).
+- **Punto de equilibrio** (t/ha) = `costo_total_real` / `ha_sembradas` (del P&L) / precio
+  (340 USD/t por defecto).
+- **UP terminada** = la UP tiene al menos un lote en `fn_cosecha_por_lote_interna` y todos
+  tienen `lote_cerrado = true`. (Mismo criterio en R01 y R02.)
+- **Regiones**: vienen de `gr_v_bot_up.region_cosecha` (por UP). En el snapshot,
+  Oriente = estados Guárico + Sur de Aragua y Occidente = el resto (Portuguesa, Yaracuy, Lara,
+  Barinas, Cojedes): con esa agrupación se reproducen exactamente 3,34 y 5,41 t/ha. 🔑
+- **Paridad (importante para D1)**: los scripts usan `round()` de Python (redondeo bancario:
+  `round(88.5) = 88`) y el formateo `f"{x:,.2f}"`. Portar a JS exige replicar ambos.
+- Los scripts leen `motivos_rechazo.json` y `notas_up.json` **junto al script**
+  (`legacy/scripts/`), pero en el repo están en `legacy/datos/`. Para correr los scripts tal
+  cual hay que copiarlos allí; si no, R03 sale todo "Por confirmar" y R02 sin notas.
+
+### Comprobación con el snapshot del 16/11
+| Cifra | Reportada 16/11 | Recalculada con snapshot |
+|---|---|---|
+| Rendimiento lotes cerrados | 4,40 | 4,40 (178 lotes, 4.574,21 ha) |
+| Oriente / Occidente | 3,34 / 5,41 | 3,34 (64 lotes) / 5,41 (114 lotes) |
+| Ha cosechadas | 6.942 (91,3%) | 6.942,35 de 7.607,86 sembradas (91,3%)\* |
+| Fincas terminadas | 20 | 20 |
+
+\* Suma de lotes; R01 usa `gr_v_bot_up`, que debería dar lo mismo 🔑.
 
 ---
 
 ## R01 — Estatus diario de cosecha
-- **Script**: `estatus_cosecha.py` → TXT + PNG
-- **Fuentes**: `public.gr_v_bot_up`, `fn_cosecha_por_lote_interna`
-- **Contenido**: ha cosechadas y % total; avance Oriente/Occidente; rendimiento de lotes
-  cerrados; fincas que terminaron con su rendimiento. PNG: rendimiento por finca agrupado
-  por estado + % cosechado.
+- **Script**: `estatus_cosecha.py [carpeta_salida] [ciclo]` → `estatus_cosecha_AAAA-MM-DD.txt` + `.png`
+- **Entradas**
+  - `public.gr_v_bot_up` (`eq_ciclo_id`): `codigo_up`, `finca`, `estado`, `region_cosecha`,
+    `ha_sembradas`, `ha_cosechadas`
+  - `fn_cosecha_por_lote_interna` (`ciclo`): `up_code`, `lote_cerrado`, `ton_sap_a_pagar`,
+    `rendimiento_sap_kg_ha`
+- **Cálculos**
+  - Total cosechado = Σ `ha_cosechadas` / Σ `ha_sembradas` de las UP (nulos = 0).
+  - Por región: Σ cosechadas, % = `round(100·c/s)` (redondeo bancario). Solo se imprimen
+    Oriente y Occidente (si existen); "Sin región" se ignora en el texto.
+  - Rendimiento total = regla común sobre **todos** los lotes.
+  - Fincas terminadas: rendimiento de sus lotes y `ha_sembradas` de la UP; orden por
+    rendimiento descendente (s/d al final).
+- **Formato del texto**
+  ```
+  *ESTATUS DIARIO DE COSECHA* 🗓️
+  Fecha: dd/mm/aaaa
+
+  🌾 *Cosecha y Avance*
+
+  Total cosechado: X.XXX,XX ha, NN,N%
+
+  • *Oriente:* X.XXX,X ha (NN%)          ← 1 decimal en ha, % entero
+  • *Occidente:* X.XXX,X ha (NN%)
+
+  Rendimiento Actual de lotes cerrados: *X,XX ton/ha*
+
+  📌*Nota:* Ya 20 fincas terminaron de cosechar todos sus lotes al 100%
+
+  • *Finca X:* Rendimiento *X,XX* en NN ha     ← ha sin decimales
+  ```
+  - Número de fincas en palabras de 1 a 10 ("Ya una finca terminó", "Ya dos fincas
+    terminaron"); de 11 en adelante en cifras ("Ya 20 fincas terminaron").
+  - Si no hay fincas terminadas, se omite la nota completa.
+- **PNG** (matplotlib, 14×6,2 in, 150 dpi, fondo `#faf8f2`): una barra por UP con el
+  rendimiento SAP de lotes cerrados (0 si no tiene), etiqueta con 2 decimales; fila superior
+  con % cosechado (tope 100%); UP agrupadas por estado en el orden Guárico, Portuguesa,
+  Yaracuy, Sur de Aragua, Lara, Barinas, Cojedes (otros al final, alfabético) con colores
+  fijos; dentro del estado, orden alfabético por finca; línea de grupo con rótulo
+  `Estado · X t/ha (N UP)` solo si el estado tiene ≥ 4 UP; leyenda con todos los estados;
+  título `Rendimiento y avance de cosecha por finca · dd/mm/aaaa · Total X t/ha`.
 - **Agregado que hoy se hace a mano** (incorporarlo al reporte): bajo el rendimiento,
   `• *Oriente:* X ton/ha (N ha cerradas)` y lo mismo para Occidente.
+  - Propuesta: X = regla común sobre lotes de UP de esa región; N = denominador de la regla
+    (= ha sembradas de lotes cerrados). Con el snapshot: Oriente 3,34 (2.233 ha), Occidente
+    5,41 (2.341 ha). ❓ Confirmar qué "ha cerradas" y cuántos decimales.
+- **Fallas del script legacy** (el portal debe mostrar error claro en vez de caerse):
+  sin lotes cerrados (`rend_total = None`) o `ha_sembradas` total = 0 → excepción.
 
 ## R02 — Reporte agrícola y financiero
-- **Script**: `reporte_financiero.py`
-- **Parámetros**: precio USD/t (340), umbral rojo (10.000 USD), umbral para mostrar nombre
-  de finca (70%), menciones (hoy fijas en el código ❓ hacerlas configurables)
-- **Fuentes**: `gr_v_bot_up`, `fn_cosecha_por_lote_interna`, `gr_v_estimacion_up`,
-  `gr_pnl_up_resumen` (últimos 7 días, la fecha más reciente por UP)
-- **Variante "sin lo financiero"**: solo sección 1, título `REPORTE AGRÍCOLA - CICLO 2026`
-- **Usa** `notas_up` (nota opcional por UP)
+- **Script**: `reporte_financiero.py [carpeta_salida] [ciclo] [precio_usd_t]` →
+  `reporte_financiero_AAAA-MM-DD.txt`
+- **Parámetros**: precio USD/t (340, por argumento); umbral rojo 10.000 USD, umbral para
+  mostrar nombre de finca 70% y menciones (`@Ma Valentina Rodriguez EP @Wladimir Manrique EP`)
+  están fijos en el código. ❓ hacerlos configurables.
+- **Entradas**
+  - `notas_up.json` (`{"G03": "texto"}`)
+  - `public.gr_v_bot_up` (`eq_ciclo_id`): `codigo_up`, `finca`, `productor`, `ha_sembradas`,
+    `ha_cosechadas`, `inicio_cosecha`
+  - `fn_cosecha_por_lote_interna` (`ciclo`)
+  - `public.gr_v_estimacion_up` (`eq_ciclo_id`): `unidad_produccion_id` (código UP = texto antes
+    del primer `-`), `rendimiento_ponderado_kg_ha`
+  - `public.gr_pnl_up_resumen` (`eq_ciclo_id`, `gte_fecha_referencia` = hoy − 7 días, es decir
+    una ventana de 8 días incluyendo hoy): `codigo_up`, `fecha_referencia`, `ha_sembradas`,
+    `costo_total_real`. Se queda con la fila más reciente por UP.
+- **Fecha de corte** = la `fecha_referencia` más reciente entre todas las UP (no la de hoy).
+  Si no hay P&L en la ventana, el script se cae.
+- **Sección 1 — Estado de cosecha** (UP ordenadas por código)
+  - Finalizaron: UP terminada → `• G02 - Finca (Productor)`.
+  - En proceso: no terminada y (`inicio_cosecha` no nulo o `ha_cosechadas` > 0). % =
+    `min(100, round(100·cos/sem))`. Orden por % descendente. Una sola línea unida con ` · `:
+    `G03 Finca 85%` si % ≥ 70, si no `G10 45%`.
+  - Por iniciar: resto → `G01 Finca` unidos con ` · `. Si no hay, se imprime
+    `✅ *Todas las UP ya iniciaron cosecha*`.
+  - El total del título `(N FINCAS)` es el número de UP en `gr_v_bot_up`.
+- **Sección 2 — Productores en riesgo de pérdida**: se recorren las UP de
+  `gr_v_estimacion_up` que además tienen P&L, están en `gr_v_bot_up` y tienen rendimiento
+  estimado y `ha_sembradas` de P&L > 0.
+  - Rendimiento: regla común con los lotes cerrados de la UP → etiqueta
+    `Rend. lotes cerrados (k/N)` (k lotes cerrados de N); si no tiene, el estimado
+    (`rendimiento_ponderado_kg_ha / 1000`) → `Rend. estimado`.
+  - Resultado = (rend − equilibrio) · ha_P&L · precio = rend · ha · precio − costo. Se listan
+    solo los negativos, de mayor a menor pérdida; 🔴 si pérdida ≥ 10.000 USD, si no 🟠.
+  - Ojo: el rendimiento de lotes cerrados se proyecta sobre **todas** las ha de la UP.
+  - Si no hay ninguno: `Ningún productor con pérdida proyectada. ✅`
+- **Formato**
+  ```
+  📊 *REPORTE AGRÍCOLA Y FINANCIERO - CICLO 2026* 📅
+  Fecha de corte: dd/mm/aaaa
+
+  🌾 *1. ESTADO DE COSECHA DE UP (35 FINCAS)*
+
+  ✅ *Finalizaron cosecha (20 UP):*
+  • B01 - Finca (Productor)
+
+  🚜 *En proceso de cosecha (N UP):*
+  G03 Finca 98% · G10 45%
+
+  ✅ *Todas las UP ya iniciaron cosecha*
+
+  ⚠️ *2. PRODUCTORES EN RIESGO DE PÉRDIDA* (Cálculo sobre costo real P&L vs. proyección por coqueo a $340/t; rendimiento SAP de lotes cerrados o, si no hay, estimado) @… @…
+
+  🔴 *Productor* | Finca (G05)
+  • Rend. lotes cerrados (3/7): 2,10 t/ha vs. Pto. equilibrio: 3,05 t/ha
+  • Pérdida proyectada: *-$12.345 USD*
+  • _nota opcional_
+  ```
+- **Variante "sin lo financiero"**: solo la sección 1, título `REPORTE AGRÍCOLA - CICLO 2026`
+  (no existe en el código; se hacía a mano). ❓ Confirmar emojis del título y si conserva
+  "Fecha de corte" (que depende del P&L) o usa la fecha de hoy.
 
 ## R03 — Gándolas rechazadas
-- **Script**: `reporte_rechazos.py`
-- **Fuentes**: `v_sap_guias` (situacion = RECHAZADO), `gr_gandola_rechazada`,
-  `saturno.lote_cosecha`, `gr_v_bot_up`
-- **Lógica sensible**: unión por ticket SAP; pendiente vs. vendida; si Saturno da > 80 t se
-  usa el peso neto SAP; UP faltante se toma del contrato SAP; normalización de compradores
-- **Usa** `motivos_rechazo` (por UP, por ticket, por defecto). Lo que falte = "Por confirmar"
-- **En el portal**: pantalla para asignar motivo a los "Por confirmar" (solo agregar)
-- **Pendientes al 16/11**: G03, P10, P16, Y04, S01, G19, P17, G04, G10
+- **Script**: `reporte_rechazos.py [carpeta_salida] [ciclo]` → `reporte_rechazos_AAAA-MM-DD.txt`
+- **Entradas**
+  - `motivos_rechazo.json`
+  - `public.gr_v_bot_up` (`eq_ciclo_id`): `codigo_up`, `finca`, `region_cosecha`
+  - `public.v_sap_guias` (`eq_ciclo_cosecha_id`, `eq_situacion=RECHAZADO`): `ticket_sap`,
+    `up_code`, `fecha_entrega`, `peso_neto`, `guia_insai`, `contrato_sap`
+  - `public.v_sap_guias` (`eq_contrato_sap`, **sin filtro de ciclo**): una llamada por cada
+    ticket sin UP, para deducir la UP del contrato
+  - `public.gr_gandola_rechazada` (`eq_ciclo_cosecha_id`): `id`, `gr_grupo_id`, `ticket_sap`,
+    `up_code`, `registrado_at`, `guia_cosecha`, `peso_rechazado_t`, `comprador`, `precio_usd_t`
+  - `saturno.lote_cosecha` (**tabla completa, sin filtro**; se filtra en memoria por
+    `unidad_produccion_v` que termine en el ciclo): `guia_cosecha`, `tolva_numero`,
+    `tolva_capacidad`, `lote_id`
+- **Cálculos**
+  1. Toneladas Saturno por guía = Σ `tolva_numero · tolva_capacidad` de sus filas.
+  2. Cruce de guía SAP/grAIn con Saturno: igualdad exacta o, si no, la primera guía de
+     Saturno que **termina en** ese texto.
+  3. Ticket SAP sin `up_code` → se consultan todas las guías del mismo `contrato_sap`; si
+     tienen una sola UP, se usa esa.
+  4. Una gándola = un `ticket_sap` (clave `T<ticket>`) o, para registros de grAIn sin ticket,
+     un `gr_grupo_id` (o `id`). Los registros de grAIn con ticket se unen a la gándola SAP. La
+     UP y la fecha las pone la primera fila que crea la gándola (SAP: `fecha_entrega`; grAIn
+     sin ticket: `registrado_at[:10]`).
+  5. **Vendida** (= registrada): tiene al menos un registro en `gr_gandola_rechazada`.
+     t = Σ `peso_rechazado_t`; comprador = el del primer registro; "sin precio" si algún
+     registro no tiene `precio_usd_t`.
+  6. **Pendiente por registrar**: solo SAP. t = toneladas Saturno de sus guías; si > 80 t
+     (tolva mal cargada) se usa `peso_neto` de SAP. Si ninguna guía cruza con Saturno,
+     t = 0 (no se usa el peso SAP). ❓
+  7. Región = `region_cosecha` de la UP, o "Sin región".
+  8. **Motivo** (prioridad): `por_ticket[ticket]` → `por_up[UP]` → `por_defecto` →
+     `"Por confirmar"`. Un motivo por UP aplica a **todas** las gándolas de esa UP.
+  9. Normalización de comprador: mayúsculas, quita `. , -`, colapsa espacios, quita sufijo
+     ` C A`/` CA`; `AGROPA` → `AGROPACA`, `AGROP` → `AGROP CA`.
+  - Días sin venta = hoy − fecha de la gándola pendiente (promedio con 1 decimal).
+  - Se calculan los lotes (3 primeros caracteres de `lote_id`) de cada gándola, pero **no se
+    usan** en el texto.
+- **Formato** (`n()` con 2 decimales; % con 1 decimal)
+  ```
+  🚛 *REPORTE DE GÁNDOLAS RECHAZADAS*
+  (Actualizado al dd/mm/aaaa)
+
+  📍 *1. Rechazos por Región y UP*
+
+  *Oriente: 12 gándolas (60,0%) | 380,50 t*
+  • UP G14 (Finca): 4 gándolas (120,00 t) · 2 por registrar     ← UP ordenadas por t desc
+  (… Occidente, Sin región)
+
+  🔹 *Total: 20 gándolas | 640,00 t* (15 vendidas / 5 pendientes por registro)
+
+  📋 *2. Desglose por Estatus*
+
+  ⏳ *Pendiente por Registrar: 5 gándolas (25,0%) | ~150,00 t estimadas (Saturno) | 6,4 días prom. sin venta*
+  • G14 · ticket 0000937755 · 06/11 · ~30,00 t                 ← orden por fecha
+  📝 _Observación: el tonelaje no entra al P&L hasta concretar la venta._
+
+  ✍️ *Registrada / Vendida: 15 gándolas (75,0%) | 490,00 t* · 2 sin precio
+  • SILOS EL SOCORRO: 3 gándolas (95,00 t) – G01, G05              ← orden por t desc
+
+  🧪 *3. Motivos de Rechazo*
+
+  *General: 20 gándolas | 640,00 t*
+  • Aflatoxina: 12 gándolas (60,0%) | 400,00 t (62,5%)          ← orden por cantidad desc, "Por confirmar" al final
+  (… Oriente, Occidente; "Sin región" no tiene bloque propio)
+  ```
+  - Singular/plural: "1 gándola" / "N gándolas".
+- **En el portal**: pantalla para asignar motivo a los "Por confirmar" (solo agregar).
+- **Pendientes al 16/11** (UP sin motivo): G03, P10, P16, Y04, S01, G19, P17, G04, G10.
+- **Riesgos técnicos**: descarga completa de `saturno.lote_cosecha` y N llamadas por
+  contrato → tiempo de ejecución (ver D1); `fecha` nula en una pendiente hace caer el script;
+  formato de `fecha_entrega` y unidad de `peso_neto` 🔑.
 
 ## R04 — Comparativo lote a lote vs. día anterior (alertas)
-- **Hoy**: se hacía a mano guardando `snapshots/lotes_AAAA-MM-DD.json`
-- **Contenido**: cambio por lote y aporte de cada lote al promedio de rendimiento
-- **Señalar solo lo raro**: total cosechado que baja; finca al 100% que no sale terminada;
-  entradas/salidas de la lista de riesgo o cambios grandes de pérdida; gándolas rechazadas
-  nuevas o "Por confirmar"; lotes reabiertos (`gr_reabierto_at`)
-- ❓ Definir umbral de "cambio grande de pérdida"
+- **Hoy**: se hacía a mano guardando `snapshots/lotes_AAAA-MM-DD.json` (salida cruda de
+  `fn_cosecha_por_lote_interna`; hay un ejemplo de 265 lotes del 16/11).
+- **Contenido**: cambio por lote (clave `lote_id`) y aporte de cada lote al promedio de
+  rendimiento.
+  - Propuesta de "aporte": rendimiento total con el lote − rendimiento total sin el lote
+    (o diferencia de la regla común entre días atribuida a lotes que entran/salen/cambian). ❓
+- **Señalar solo lo raro**:
+  - Total cosechado que baja.
+  - Finca al 100% que no sale terminada (pistas en `motivo_no_cerrado`: en el snapshot
+    aparecen "falta cosechar", "por cosechar", "reabierto", "hay guías sin par en SAP",
+    "gándola rechazada sin recolocar").
+  - Entradas/salidas de la lista de riesgo de R02 o cambios grandes de pérdida. ❓ umbral.
+  - Gándolas rechazadas nuevas o "Por confirmar" (comparando con R03 del día anterior, que
+    también hay que guardar).
+  - Lotes reabiertos: `gr_reabierto = true` (15 en el snapshot) o `gr_reabierto_at` nuevo
+    (28 lotes tienen fecha; 13 de ellos ya no están reabiertos).
+- Requiere snapshots diarios en la BD auxiliar (Fase 2).
 
 ## R05 — Recordatorio de guías SAP que faltan en Saturno
-- Todas las edades; "(1 día)" en singular
-- ❓ Definir cruce exacto (guías de `v_sap_guias` / `sap_entregas` sin match en
-  `saturno.lote_cosecha`) y formato del mensaje
+- No existe script. Todas las edades; "(1 día)" en singular.
+- Propuesta de cruce: guías de `public.v_sap_guias` del ciclo cuya `guia_insai` no cruza con
+  `saturno.lote_cosecha.guia_cosecha` con la misma regla de R03 (exacta o sufijo). Indicio: en
+  R03 un ticket "sin UP" significa "guía no está en Saturno". Edad = hoy − `fecha_entrega`.
+  Agrupar por técnico (`gr_v_bot_up.tecnico_responsable`). 🔑 ❓
+- ❓ Necesitamos un mensaje real ya enviado como plantilla, y si incluye guías RECHAZADO.
+- No confundir con `motivo_no_cerrado = "hay guías sin par en SAP"` (10 lotes en el
+  snapshot), que es el caso inverso (guía de Saturno sin SAP).
 
 ## R06 — Recordatorio de hectáreas cosechadas mayores a las efectivas
-- Condición: `ha_cosechadas - ha_efectivas >= 0,5` (por lote)
-- ❓ Formato del mensaje y destinatarios (técnico responsable)
+- No existe script. Condición: `ha_cosechadas - ha_efectivas >= 0,5` por lote
+  (`fn_cosecha_por_lote_interna`). `CONTEXTO_GRAIN.md` dice "sembradas/efectivas"; la fórmula
+  usa efectivas (efectivas = sembradas − perdidas).
+- Con el snapshot del 16/11 salen 5 lotes: 4 de G05 (cosechadas ≈ 2× efectivas) y 1 de P25
+  (22,74 vs 22,24).
+- Propuesta: agrupar por técnico (`tecnico_responsable`) y UP; línea por lote con
+  `codigo_lote`, ha cosechadas, ha efectivas y diferencia. ❓ formato y destinatarios.
 
 ## R07 — Motivos de bajo rendimiento (Fase 4)
-- Base: `motivos_vs_incidencias_2026.xlsx` (no disponible aún) + `public.gr_incidencias`
+- Base: `motivos_vs_incidencias_2026.xlsx` (no disponible aún) + `public.gr_incidencias`.
 
 ---
 

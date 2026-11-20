@@ -47,6 +47,37 @@ Si matplotlib no cabe: gráfico en el frontend con exportación a PNG.
 **D3 — Hora del reporte automático**: Saturno sincroniza ~6:47 a. m. (a veces ~12:48).
 Propuesta: snapshot y precálculo 8:30 a. m., con aviso si `saturno_updated_at` es de ayer.
 
+### Propuesta de cierre (Fase 0, 20/11/2026) — pendiente de validar con Luis
+
+**D1 → Opción A (Python reutilizado).** Comprobado:
+- matplotlib + dependencias (numpy, pillow, fonttools, kiwisolver, contourpy…) ocupan
+  **~139 MB descomprimidos** (medido con wheels manylinux, Python 3.12). La documentación de
+  Vercel fija **500 MB** para bundles de funciones Python (250 MB el límite general de
+  funciones): cabe con margen, incluso en el límite general.
+- La paridad es más fácil en Python: los scripts dependen de `round()` bancario y del
+  formateo de floats de Python; en TypeScript habría que replicarlos a mano.
+- Forma: un paquete `motor/` con funciones puras `datos → texto/PNG` (sin red ni archivos),
+  más una capa fina que llama a la API. Las mismas funciones las usan las pruebas de paridad,
+  la función de Vercel y el cron. Next.js llama a la función Python por HTTP interno.
+- Riesgo a vigilar: R03 descarga `saturno.lote_cosecha` completa y hace una llamada por
+  contrato → configurar `maxDuration` holgado y medir con la clave. Alternativa si el
+  arranque en frío con matplotlib molesta: generar el PNG solo en el precálculo del cron y
+  guardarlo.
+
+**D2 → Supabase propio (plan gratis), proyecto distinto del de grAIn.** Motivos: mismo
+proveedor que el equipo ya conoce, Postgres + panel para revisar datos a mano, y Auth
+disponible si luego hace falta. Neon es equivalente técnicamente; elegir Supabase salvo que
+TI prefiera no tener dos proyectos Supabase. Tablas iniciales: `motivos_rechazo` (solo
+insertar, con autor y fecha; el vigente es el más reciente por clave), `notas_up`,
+`snapshots_lotes` (JSON por día), `snapshots_reportes`, `log`.
+
+**D3 → Cron a las 8:30 a. m. Caracas = `30 12 * * *` UTC** (Venezuela no cambia de hora).
+- Antes de calcular, leer `saturno.cosecha.saturno_updated_at`: si es anterior a hoy, el
+  reporte se genera igual pero con aviso visible "Saturno no ha sincronizado hoy (última:
+  …)", y botón "Recalcular" para después de la sincronización de ~12:48.
+- Margen: Vercel puede retrasar unos minutos la ejecución; a las 8:30 queda tiempo antes
+  de las 8:45. Si el cron falla, el portal calcula al abrir "Reporte del día".
+
 ## 5. Fases
 
 ### Fase 0 — Descubrimiento (sin código de producto)
