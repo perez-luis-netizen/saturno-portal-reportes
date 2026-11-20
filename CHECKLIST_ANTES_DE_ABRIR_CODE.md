@@ -1,37 +1,23 @@
-# Lo que tienes que reunir antes de abrir la sesión
+# Checklist
 
-## Imprescindible
-- [ ] **Credencial de BD de solo lectura** (la de la sesión anterior) → va a `.env.local`
-- [ ] **Scripts / repo del pipeline anterior** (Python de cuotas y mensajes) → `legacy/scripts/`
-- [ ] **Prompts o instrucciones** que usabas en la sesión de Code para pedir los reportes → `legacy/prompts/`
-- [ ] **2–3 ejemplos reales de cada reporte** (Excel de 8 hojas, textos de WhatsApp/correo) → `legacy/ejemplos/`
-- [ ] **API key de Anthropic** (console.anthropic.com) con un límite de gasto configurado
-- [ ] **Lista de correos** del equipo que tendrá acceso
+## Ya está
+- [x] Repo en GitHub
+- [x] Scripts, contexto y datos de la sesión anterior en `legacy/`
+- [x] URL de la API
 
-## Importante
-- [ ] Repo nuevo en GitHub (ej. `saturno-portal-reportes`) — privado
-- [ ] Proyecto en Vercel conectado a ese repo
-- [ ] BD auxiliar propia (Supabase o Neon, plan gratis) para logs e histórico
-- [ ] 10–20 **preguntas reales** que el equipo te hace hoy → completan el set de evaluación
+## Para arrancar la Fase 0
+- [ ] En el entorno de Claude Code: variable `GRAIN_API_URL` y, si ya la tienes, `GRAIN_API_KEY`
+- [ ] En el entorno de Claude Code: permitir acceso de red a `nwouogywyofnvxsgjttd.supabase.co`
 
-## A validar con terceros
-- [ ] **Avilatek**: ¿pueden crear un rol dedicado de solo lectura y vistas sin PII?
-- [ ] **Tu manager / Jurídica de Polar**: OK para enviar datos agregados (sin PII) a una API
-      de IA externa. El funnel maneja cédulas y documentos; esto conviene dejarlo por escrito.
+## Para fases siguientes
+- [ ] `GRAIN_API_KEY` (pedirla a quien administra la API de grAIn)
+- [ ] BD auxiliar propia (Supabase o Neon, gratis) — Fase 1
+- [ ] Proyecto en Vercel conectado al repo — Fase 2
+- [ ] Lista de correos del equipo con acceso — Fase 2
+- [ ] API key de Anthropic con límite de gasto — Fase 3
+- [ ] 20–30 preguntas reales del equipo para evaluar el chat — Fase 3
+- [ ] `motivos_vs_incidencias_2026.xlsx` si existe — Fase 4
 
-## Estructura del repo al arrancar
-```
-saturno-portal-reportes/
-├── CLAUDE.md
-├── PROMPT_INICIAL.md
-├── .env.example
-├── .env.local          ← tú lo creas, NO se commitea
-├── .gitignore          ← incluir .env.local
-├── docs/
-│   ├── PROYECTO.md
-│   └── REPORTES.md
-└── legacy/
-    ├── scripts/
-    ├── prompts/
-    └── ejemplos/
-```
+## A validar con gerencia
+- [ ] OK para enviar datos de productores (nombres, pérdidas proyectadas) a una API de IA
+      externa en el chat. Los reportes fijos no usan IA.

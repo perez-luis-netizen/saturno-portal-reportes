@@ -1,49 +1,59 @@
-# Portal de Reportes Saturno — Contexto para Claude Code
+# Portal de Reportes grAIn — Contexto para Claude Code
 
 ## Qué es
-Portal web interno para que el equipo de Proyecto Saturno (Polar) genere los reportes del
-programa de referidos **sin tener que abrir Claude**. Reemplaza el flujo anterior, en el que
-una sesión de Claude Code con variables de entorno y acceso de solo lectura a la BD generaba
-los reportes en formatos estandarizados.
+Portal web interno para que el equipo del programa **grAIn** (Empresas Polar, cosecha de maíz,
+ciclo 2026, Venezuela) genere sus reportes **sin tener que abrir Claude**. Reemplaza el flujo
+anterior: una sesión de Claude con `GRAIN_API_KEY` que corría 3 scripts de Python
+(`legacy/scripts/`) y redactaba mensajes de WhatsApp para técnicos, coordinadores
+(Ciro = Oriente, Brixson = Occidente) y gerencia.
+
+## Fuente de datos: API de SOLO LECTURA (no hay BD directa)
+- URL: `GRAIN_API_URL` (Supabase Edge Function `estimaciones-export`)
+- Header: `x-api-key: $GRAIN_API_KEY`
+- Parámetros: `recurso` (tabla | funcion | catalogo), `nombre`, filtros `eq_<campo>` /
+  `gte_<campo>`, `limit` (máx. 2000), `offset`. La respuesta trae `ok`, `data`, `hay_mas`.
+- Ciclo actual: `742cb71b`
+- El detalle de tablas/funciones y reglas de negocio está en `legacy/CONTEXTO_GRAIN.md`.
 
 ## Modelo de interacción: HÍBRIDO
-1. **Catálogo de reportes fijos** (camino principal): el usuario elige un reporte + filtros →
-   se ejecuta una consulta SQL versionada y probada → se renderiza en el formato estándar.
-   Sin IA. Cero alucinaciones. Este es el 80% del uso.
-2. **Chat con IA** (camino secundario): preguntas libres en lenguaje natural. La IA
-   **primero intenta resolver con un reporte del catálogo** (tool `run_report`); solo si no
-   existe uno que aplique, usa SQL de solo lectura con guardrails (tool `query_db`).
+1. **Catálogo de reportes fijos** (camino principal): el usuario elige reporte + parámetros →
+   se ejecuta la lógica validada de los scripts → sale el mensaje de WhatsApp (y PNG si aplica)
+   en el formato estándar, con botón de copiar. Sin IA. Es el 80% del uso.
+2. **Chat con IA** (camino secundario): preguntas libres ("¿por qué bajó el rendimiento de
+   Occidente?"). La IA **primero usa un reporte del catálogo** (tool `generar_reporte`) y solo
+   si no aplica consulta la API con la tool `consultar_grain`, limitada a una lista blanca de
+   tablas/funciones.
 
-## Stack (no cambiar sin preguntar)
-- Next.js (App Router) + TypeScript + Tailwind + shadcn/ui
-- Despliegue: Vercel
-- BD del programa: **solo lectura** (motor por confirmar en Fase 0 — probablemente Postgres)
-- Auth: login con lista blanca de correos del equipo (Auth.js o Supabase Auth — decidir en F1)
-- IA: Anthropic API (SDK oficial `@anthropic-ai/sdk`) con tool use
-- Export: Excel (`exceljs`) y texto listo para WhatsApp/correo
+## Stack
+- UI: Next.js (App Router) + TypeScript + Tailwind + shadcn/ui, desplegado en Vercel
+- Motor de reportes: **decisión D1 en `docs/PROYECTO.md`** (recomendado: reutilizar la lógica
+  Python de `legacy/scripts/` como funciones serverless). No decidir sin validarlo con Luis.
+- BD auxiliar propia (Supabase o Neon): motivos de rechazo, notas por UP, snapshots diarios,
+  usuarios y log. **grAIn y Saturno nunca se escriben.**
+- IA: Anthropic API (`@anthropic-ai/sdk`) con tool use
+- Auth: login con lista blanca de correos del equipo
 
 ## Reglas no negociables
-- **Nunca** commitear secretos. Todo en `.env.local` (local) y Variables de Entorno de Vercel.
-- La credencial de BD es **solo lectura**. Aun así, el código valida: solo `SELECT`/`WITH`,
-  `statement_timeout`, `LIMIT` forzado, lista blanca de tablas/vistas.
-- **Datos personales**: el funnel guarda cédulas, documentos y datos de contacto. El chat con
-  IA NO puede ver columnas de PII (cédula, teléfono, correo, documentos). Se expone a la IA
-  solo un conjunto de vistas sin PII. Los reportes fijos pueden mostrar PII solo si el
-  formato estándar lo requiere y el usuario está autenticado.
-- Cada pregunta al chat queda registrada (usuario, pregunta, SQL ejecutado, filas, costo).
-- Los números de un reporte del portal deben coincidir con los del pipeline Python anterior
-  (pruebas de paridad en `tests/paridad/`).
-- No romper nada en la BD ni en los proyectos de Lovable/Avilatek: este portal solo lee.
+- **Nunca** mostrar, imprimir, loguear ni commitear `GRAIN_API_KEY` ni ninguna otra clave.
+  Solo vive en variables de entorno del servidor (nunca `NEXT_PUBLIC_*`).
+- La API es de solo lectura: el portal no modifica grAIn ni Saturno. Las correcciones las
+  hacen el equipo o los técnicos.
+- Si la API falla, decirlo claramente en la UI. **Nunca inventar cifras ni rellenar con
+  datos viejos sin avisarlo.**
+- Formato de números venezolano: `2.687,11`. Negrita de WhatsApp = `*texto*`.
+- `motivos_rechazo` es de **solo agregar**: nunca sobrescribir ni borrar un motivo existente.
+- Paridad: los reportes del portal deben dar exactamente el mismo texto que los scripts de
+  `legacy/scripts/` con los mismos datos (pruebas en `tests/paridad/`).
+- Los datos incluyen nombres de productores y pérdidas proyectadas: todo detrás de login.
 
 ## Forma de trabajar
-- Trabajar por fases (ver `docs/PROYECTO.md`). No saltar a la siguiente sin cerrar los
-  criterios de aceptación de la actual.
-- Antes de escribir SQL de un reporte, inspeccionar el esquema real y confirmar definiciones
-  de negocio en `docs/REPORTES.md`. Si una definición es ambigua, **preguntar a Luis**.
-- Respuestas y textos de UI en español.
+- Trabajar por fases (`docs/PROYECTO.md`). No avanzar sin cerrar los criterios de aceptación.
+- Si una regla de negocio es ambigua, **preguntar a Luis** en vez de asumir.
+- Textos de UI y respuestas en español.
 
 ## Archivos clave
-- `docs/PROYECTO.md` — alcance, arquitectura, fases y criterios de aceptación
-- `docs/REPORTES.md` — catálogo de reportes estándar (definiciones de negocio + formato)
-- `.env.example` — variables necesarias
-- `legacy/` — scripts y prompts de la sesión anterior (referencia de lógica y formatos)
+- `docs/PROYECTO.md` — alcance, arquitectura, decisiones, fases
+- `docs/REPORTES.md` — catálogo de reportes estándar
+- `legacy/CONTEXTO_GRAIN.md` — instrucciones originales de la sesión anterior
+- `legacy/scripts/` — `estatus_cosecha.py`, `reporte_financiero.py`, `reporte_rechazos.py`
+- `legacy/datos/` — `motivos_rechazo.json`, `notas_up.json`, snapshot `lotes_2026-11-16.json`

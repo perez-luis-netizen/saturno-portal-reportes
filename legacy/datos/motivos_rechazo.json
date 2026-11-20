@@ -1,0 +1,16 @@
+{
+  "por_up": {
+    "G20": "Aflatoxina",
+    "G01": "Aflatoxina",
+    "G05": "Aflatoxina",
+    "G07": "Aflatoxina",
+    "G22": "Aflatoxina",
+    "G14": "Granos dañados totales",
+    "G15": "Granos dañados totales",
+    "P02": "Aflatoxina",
+    "B01": "Aflatoxina",
+    "Y03": "Aflatoxina"
+  },
+  "por_ticket": {},
+  "por_defecto": null
+}
