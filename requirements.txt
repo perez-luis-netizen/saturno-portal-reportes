@@ -1,0 +1,3 @@
+# Motor de reportes (D1: funciones Python en Vercel)
+matplotlib>=3.8
+psycopg[binary]>=3.1

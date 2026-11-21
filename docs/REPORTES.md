@@ -47,7 +47,8 @@ Las pruebas de paridad comparan contra el texto legacy **con estas correcciones 
 1. R01: dos líneas nuevas de rendimiento por región con "ha cerradas".
 2. R01/R02: lotes `fuera_programa` excluidos de "UP terminada".
 3. R02: `fecha_referencia <= hoy Caracas` en el P&L.
-4. R03: registros fusionados o quitados excluidos.
+4. R03: registros absorbidos por fusión o quitados excluidos; su ticket SAP pasa al grupo que
+   los absorbió.
 5. R03: peso de pendientes = Saturno sin corregir (sin el cambio a SAP por > 80 t).
 6. R02: precio, umbrales y menciones salen de la configuración (mismos valores por defecto).
 
@@ -184,8 +185,9 @@ Las pruebas de paridad comparan contra el texto legacy **con estas correcciones 
   • _nota opcional_
   ```
 - **Variante "sin lo financiero"**: solo la sección 1, título `REPORTE AGRÍCOLA - CICLO 2026`
-  (no existe en el código; se hacía a mano). ❓ Confirmar emojis del título y si conserva
-  "Fecha de corte" (que depende del P&L) o usa la fecha de hoy.
+  (no existía en el código; se hacía a mano). Implementada en Fase 1 como la sección 1
+  literal del reporte completo: mismos emojis (`📊 *REPORTE AGRÍCOLA - CICLO 2026* 📅`) y misma
+  "Fecha de corte" del P&L. ❓ Confirmar al verla en el portal.
 
 ## R03 — Gándolas rechazadas
 - **Script**: `reporte_rechazos.py [carpeta_salida] [ciclo]` → `reporte_rechazos_AAAA-MM-DD.txt`
@@ -215,8 +217,12 @@ Las pruebas de paridad comparan contra el texto legacy **con estas correcciones 
      t = Σ `peso_rechazado_t`; comprador = el del primer registro; "sin precio" si algún
      registro no tiene `precio_usd_t`.
      - ✅ **Fusiones**: se **excluyen** los registros con `gr_fusionada_en` o `gr_quitada_at`
-       no nulos. El script legacy no lo hacía y sumaba dos veces 5 registros (185,38 t en G20,
-       G04, G22, G15, G07): con datos del 20/11 el total baja de 5.054,46 t a 4.869,08 t.
+       no nulos. Al fusionar, grAIn deja el registro absorbido en el mismo `gr_grupo_id` que el
+       principal, y el peso final es la suma de los registros no fusionados del grupo. El
+       legacy contaba cada absorbido como **otra gándola** (5 duplicadas, 185,38 t, en G20,
+       G04, G22, G15, G07). Si el absorbido traía el ticket SAP (G04, G22), ese ticket se une a
+       la gándola del grupo; si no, quedaría como "pendiente". Con datos del 20/11:
+       144 → **139 gándolas** y 5.054,46 → **4.869,08 t**.
   6. **Pendiente por registrar**: solo SAP. t = toneladas Saturno de sus guías. Si ninguna
      guía cruza con Saturno, t = 0.
      - ✅ Se usa el **peso de Saturno sin corregir**, aunque pase de 80 t. El script legacy
@@ -278,8 +284,11 @@ Las pruebas de paridad comparan contra el texto legacy **con estas correcciones 
   `fn_cosecha_por_lote_interna`; hay un ejemplo de 265 lotes del 16/11).
 - **Contenido**: cambio por lote (clave `lote_id`) y aporte de cada lote al promedio de
   rendimiento.
-  - Propuesta de "aporte": rendimiento total con el lote − rendimiento total sin el lote
-    (o diferencia de la regla común entre días atribuida a lotes que entran/salen/cambian). ❓
+  - ✅ **Aporte** de un lote = su rendimiento × su peso en el promedio ponderado, donde el peso
+    es su tamaño entre el total: `aporte = rend_lote × ha_lote / Σ ha` (ha = denominador de la
+    regla común; la suma de los aportes da el rendimiento total). El comparativo muestra el
+    cambio de aporte de cada lote respecto al día anterior (lotes que se cierran, reabren o
+    cambian de toneladas).
 - **Señalar solo lo raro**:
   - Total cosechado que baja.
   - Finca al 100% que no sale terminada (pistas en `motivo_no_cerrado`: en el snapshot
@@ -307,7 +316,8 @@ Las pruebas de paridad comparan contra el texto legacy **con estas correcciones 
   - **Peso = `peso_neto` de `v_sap_guias`** del ticket (el mensaje usa 16,66 t = neto, no
     `peso_a_pagar_sap` = 15,923).
   - Técnico = `gr_v_bot_up.tecnico_responsable` de la UP, abreviado a **primer nombre + primer
-    apellido** (4 palabras → 1.ª y 3.ª; 2–3 palabras → 1.ª y 2.ª). Sin técnico →
+    apellido** (4 palabras → 1.ª y 3.ª; 2–3 palabras → 1.ª y 2.ª, p. ej. "Juan Hernández").
+    Sin técnico →
     "Sin técnico asignado". Finca = `gr_v_bot_up.finca`.
   - Días = hoy − `fecha_entrega` (= `dias_sin_conciliar`). Todas las edades.
 - **Parámetro**: fecha límite (por defecto hoy + 2 días), con el día de la semana en minúsculas.
@@ -334,7 +344,7 @@ Las pruebas de paridad comparan contra el texto legacy **con estas correcciones 
   - T = Σ peso con 0 decimales; peso por ticket con 2 decimales; "1 gándola" / "N gándolas";
     "(1 día)" / "(N días)"; guías unidas con ` / `; viñeta `* `; guion largo `–` entre UP y
     finca; línea en blanco entre técnicos.
-  - Sin casos (propuesta): `✅ No hay guías INSAI de SAP pendientes por cargar en Saturno
+  - ✅ Sin casos se envía igual: `✅ No hay guías INSAI de SAP pendientes por cargar en Saturno
     (Corte grAIn dd/mm/aaaa).`
 - Hoy (21/11) saldrían 5 gándolas (~158 t): 3 de G10 y 2 de P10.
 - No confundir con `motivo_no_cerrado = "hay guías sin par en SAP"`, que es el caso inverso.

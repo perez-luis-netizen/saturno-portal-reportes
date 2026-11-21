@@ -1,0 +1,32 @@
+🚛 GUÍAS INSAI CARGADAS EN SAP QUE FALTAN EN SATURNO 📋
+(Corte grAIn 16/11/2026)
+
+Buen día equipo 👋 Tenemos 11 gándolas (~336 t) que ya entraron a planta y están en SAP, pero sus guías INSAI no están cargadas en Saturno (o el número no coincide). Mientras no se carguen, esas toneladas no concilian y los lotes no pueden cerrar.
+
+👉 Por favor, cada técnico revise sus casos, cargue la guía en Saturno (o corrija el número) y luego entre a su portal de grAIn → Casos pendientes para verificar y cerrarlos. Fecha límite: miércoles 18/11 ⏰
+
+👤 Sajida Zamora (5 gándolas)
+🌽 P10 – Agropecuaria Alma
+* Ticket 0000948581 · 11/11 (5 días) · Guía INSAI 061011590317 · 16,66 t
+* Ticket 0000949864 · 15/11 (1 día) · Guía INSAI 130911040118 · 16,64 t
+* Ticket 0000949865 · 15/11 (1 día) · Guía INSAI 130911570119 · 24,70 t
+* Ticket 0000949863 · 15/11 (1 día) · Guía INSAI 130911010116 / 130911340115 · 48,20 t
+🌽 P25 – El Encanto
+* Ticket 0000949747 · 14/11 (2 días) · Guía INSAI 131511160519 / 131511510513 · 35,16 t
+
+👤 Donis Palma (3 gándolas)
+🌽 G01 – Los Espinitos
+* Ticket 0000946151 · 04/11 (12 días) · Guía INSAI 280910360362 · 20,58 t
+* Ticket 0000946154 · 04/11 (12 días) · Guía INSAI 281010350380 / 281110450484 · 39,94 t
+* Ticket 0000946820 · 05/11 (11 días) · Guía INSAI 517111010648 / 609111570178 · 40,30 t
+
+👤 Brixson Conde (2 gándolas)
+🌽 P16 – Agropecuaria Dos Caminos
+* Ticket 0000949515 · 13/11 (3 días) · Guía INSAI 130811540547 · 40,32 t
+* Ticket 0000949742 · 14/11 (2 días) · Guía INSAI 141111351070 · 26,38 t
+
+👤 Gabriel Campos (1 gándola)
+🌽 P18 – Agropecuaria Juan Francisco C.A
+* Ticket 0000949369 · 13/11 (3 días) · Guía INSAI 061111291448 / 161111561409 · 27,52 t
+
+Cualquier duda con algún caso me escriben. ¡Gracias! 🙌

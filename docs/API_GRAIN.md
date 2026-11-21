@@ -115,9 +115,11 @@ el ciclo (1.203 `PESADA SALIDA`, 97 `RECHAZADO` = 54 tickets).
 **`gr_fusionada_en`, `gr_fusionada_por`, `gr_fusionada_por_email`, `gr_fusionada_at`,
 `gr_fusion_id`** (5 filas fusionadas), **`gr_quitada_at`, `gr_quitada_por`,
 `gr_quitada_por_email`** (0 hoy).
-- ⚠️ Los scripts no miran fusión ni "quitada". Las 5 filas fusionadas comparten
-  grupo/ticket con su destino, así que el legacy **suma dos veces** su tonelaje (185,38 t).
-  ✅ El portal las excluye (`gr_fusionada_en` o `gr_quitada_at` no nulos).
+- ⚠️ Los scripts no miran fusión ni "quitada". Al fusionar, el registro absorbido queda en el
+  `gr_grupo_id` del principal y el peso final lo suman los registros no fusionados del grupo
+  (historial en `public.gr_gandola_rechazada_fusion`: `principal_id`, `absorbida_id`,
+  `valores_finales`). El legacy contaba cada absorbido como otra gándola (5 duplicadas,
+  185,38 t). ✅ El portal los excluye y une su ticket SAP, si lo traía, a la gándola del grupo.
 - `registrado_at[:10]` es fecha UTC (después de las 8 p. m. de Caracas cae en el día siguiente).
 
 ### `saturno.lote_cosecha` (tabla, sin filtro de ciclo) — R03, R05

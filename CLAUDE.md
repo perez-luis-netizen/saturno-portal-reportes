@@ -59,3 +59,7 @@ anterior: una sesión de Claude con `GRAIN_API_KEY` que corría 3 scripts de Pyt
 - `legacy/CONTEXTO_GRAIN.md` — instrucciones originales de la sesión anterior
 - `legacy/scripts/` — `estatus_cosecha.py`, `reporte_financiero.py`, `reporte_rechazos.py`
 - `legacy/datos/` — `motivos_rechazo.json`, `notas_up.json`, snapshot `lotes_2026-11-16.json`
+- `motor/` — motor de reportes (Python): `fuentes.py` (API), `rXX_*.py` (funciones puras),
+  `opciones.py` (parámetros y correcciones aprobadas), `almacen.py` (motivos/notas/parámetros)
+- `tests/paridad/` — fixtures y arnés que corre los scripts legacy sin modificarlos
+- `db/migraciones/` — esquema de la BD auxiliar

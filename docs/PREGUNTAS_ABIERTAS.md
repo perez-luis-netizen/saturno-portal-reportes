@@ -1,35 +1,26 @@
-# Preguntas abiertas — cierre de Fase 0
+# Preguntas abiertas
 
-> Actualizado el 21/11/2026.
+> Actualizado el 21/11/2026 (Fase 1).
 
-## Resueltas por Luis (21/11)
+## Resueltas por Luis
 - ✅ D1 Python + matplotlib, D2 Supabase propio, D3 cron 8:30 a. m. Caracas.
-- ✅ Regiones: Oriente = Guárico + Sur de Aragua; Occidente = el resto (`region_cosecha`).
-- ✅ R01 "N ha cerradas" = ha de lotes con rendimiento definitivo; 2 decimales.
-- ✅ R02: precio, umbrales y menciones configurables.
-- ✅ R03: motivo por UP; se excluyen registros fusionados/quitados; pendientes con peso de
-  Saturno sin corregir.
-- ✅ R04: "desvío grande" = rendimiento real que se aparta más de 20% del estimado.
-- ✅ Lotes `fuera_programa` excluidos.
-- ✅ R05: formato del mensaje real del 16/11.
-- ✅ Variables `BUCKET_*` del proyecto grAIn: Luis las quita.
+- ✅ Regiones; "ha cerradas" con 2 decimales; parámetros de R02 configurables.
+- ✅ R03: motivo por UP; fusionadas/quitadas excluidas; pendientes con peso de Saturno sin corregir.
+- ✅ R04: desvío grande > 20% del estimado; aporte = rendimiento × ha del lote / ha totales.
+- ✅ R05: formato del mensaje del 16/11; sin casos se envía el mensaje "✅ No hay…".
+- ✅ Lotes `fuera_programa` excluidos. Clave renombrada a `GRAIN_API_KEY`.
+- ✅ `SUPABASE_*` y `BUCKET_*` actuales son de otros proyectos: Luis los elimina.
 
-## Pendientes (no bloquean la Fase 1)
-1. **Variable de la clave**: sigue como `api_key`; renombrarla a `GRAIN_API_KEY` (y borrar
-   `recurso`). Mientras tanto el código puede aceptar ambas.
-2. **R05 sin casos**: ¿se envía el mensaje "✅ No hay guías pendientes…" o no se envía nada?
-3. **R05 nombre del técnico**: se abrevia a primer nombre + primer apellido, como en el
-   mensaje real. ¿Correcto también para nombres de 3 palabras?
-4. **R06**: formato propuesto en `docs/REPORTES.md` (no hay mensaje real); validarlo cuando se
-   vea en el portal.
-5. **R03 motivo por UP + solo agregar**: si una UP ya tiene motivo, no se puede cambiar desde el
-   portal. ¿Está bien así?
-6. **R02 sin lo financiero**: ¿título exacto con emojis? ¿Mantiene "Fecha de corte" del P&L o
-   la fecha de hoy?
-7. **R04 "aporte de cada lote al promedio"**: propuesta = rendimiento total con el lote menos
-   rendimiento total sin el lote. ¿Coincide con lo que se hacía a mano?
-8. **BD auxiliar**: `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` apuntan a otro proyecto:
-   ¿es la BD auxiliar? Para usarla desde Claude Code hay que permitir ese host en la red del
-   entorno.
-9. **Gerencia**: OK para enviar nombres de productores y pérdidas a la API de IA en el chat
-   (Fase 3; los reportes fijos no usan IA).
+## Pendientes
+1. **BD auxiliar (bloquea la aceptación de la Fase 1)**: crear un proyecto Supabase nuevo
+   (plan gratis) solo para el portal y pasar su cadena de conexión Postgres como `APP_DB_URL`
+   en el entorno, y permitir su host en la red del entorno. Con eso aplico
+   `db/migraciones/` y migro los motivos.
+2. **R02 sin lo financiero**: implementada con los mismos emojis y la fecha de corte del P&L.
+   Confirmar al verla.
+3. **R06**: formato propuesto (no hay mensaje real); validar al verlo.
+4. **R03 motivo por UP + solo agregar**: una UP con motivo no se puede cambiar desde el portal
+   (la BD lo impide). Si hiciera falta corregir uno, sería un procedimiento manual con registro.
+5. **Fecha límite de R05/R06**: por defecto hoy + 2 días, aunque caiga en fin de semana
+   (hoy daría "domingo 22/11"). ¿Saltamos sábados y domingos?
+6. **Gerencia**: OK para enviar nombres y pérdidas a la API de IA en el chat (Fase 3).

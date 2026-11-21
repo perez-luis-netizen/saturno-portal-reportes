@@ -88,7 +88,7 @@ insertar, con autor y fecha; el vigente es el más reciente por clave), `notas_u
 - Proponer resolución de D1–D3
 - **Aceptación**: Luis valida catálogo y decisiones
 
-### Fase 1 — Motor + catálogo
+### Fase 1 — Motor + catálogo (✅ hecha el 21/11/2026, ver "Estado de la Fase 1")
 - Refactorizar los scripts en funciones puras (datos → texto/PNG) con pruebas de paridad
 - Implementar R01–R03 y sus variantes; luego R05 y R06
 - BD auxiliar con motivos (solo agregar) y notas por UP, migrando los JSON de `legacy/datos/`
@@ -120,3 +120,20 @@ insertar, con autor y fecha; el vigente es el más reciente por clave), `notas_u
 | Saturno no sincronizó | Mostrar hora de `saturno_updated_at` y avisar si es vieja |
 | Datos sensibles (pérdidas por productor) enviados a IA externa | Confirmar con gerencia; login obligatorio |
 | Lotes reabiertos en grAIn sin sincronización | Señalarlo en el comparativo (`gr_reabierto_at`) |
+
+## 7. Estado de la Fase 1 (21/11/2026)
+- **Motor** (`motor/`, Python puro): R01 (texto + PNG), R02 (+ variante agrícola), R03, R05,
+  R06. Cada reporte = `cargar_rXX(cliente, opciones)` (API) + `texto(datos, hoy, opciones)`
+  (función pura). CLI: `python -m motor todos`.
+- **Paridad 100%**: con `Opciones.legacy()` el motor da el mismo texto y el mismo PNG (bytes
+  idénticos) que los scripts de `legacy/scripts/`, ejecutados sin modificar sobre el mismo
+  fixture: datos reales del 20/11 y dos fixtures sintéticos que cubren las ramas que el día no
+  toca (pendientes, > 80 t, UP por contrato, "Sin región", por iniciar, "Rend. estimado",
+  fincas en palabras, sin riesgo, motivo por ticket y por defecto).
+- **Correcciones aprobadas**: activas por defecto, cada una con su prueba (`tests/test_correcciones.py`).
+- **R05** reproduce idéntico el mensaje real del 16/11 (`tests/datos/r05_mensaje_2026-11-16.txt`).
+- **BD auxiliar**: `db/migraciones/` (esquema `portal`; motivos de solo agregar forzados por
+  trigger; RLS) probado contra Postgres 16 local. `AlmacenPostgres` listo; mientras no exista la
+  BD, el motor lee `legacy/datos/` (`AlmacenJSON`).
+- **Pendiente para cerrar la aceptación**: crear el proyecto Supabase de la BD auxiliar y
+  aplicar las migraciones (ver preguntas abiertas). R04 pasa a la Fase 2 (requiere snapshots).
