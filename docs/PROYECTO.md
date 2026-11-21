@@ -59,9 +59,9 @@ Propuesta: snapshot y precálculo 8:30 a. m., con aviso si `saturno_updated_at` 
 - Forma: un paquete `motor/` con funciones puras `datos → texto/PNG` (sin red ni archivos),
   más una capa fina que llama a la API. Las mismas funciones las usan las pruebas de paridad,
   la función de Vercel y el cron. Next.js llama a la función Python por HTTP interno.
-- Riesgo a vigilar: R03 descarga `saturno.lote_cosecha` completa y hace una llamada por
-  contrato → configurar `maxDuration` holgado y medir con la clave. Alternativa si el
-  arranque en frío con matplotlib molesta: generar el PNG solo en el precálculo del cron y
+- Tiempo de ejecución medido con la clave (20/11): cada fuente completa responde en
+  0,3–1,0 s y los tres scripts corren sin error contra la API → no es un riesgo. Si el
+  arranque en frío con matplotlib molesta, generar el PNG en el precálculo del cron y
   guardarlo.
 
 **D2 → Supabase propio (plan gratis), proyecto distinto del de grAIn.** Motivos: mismo
