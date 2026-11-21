@@ -47,7 +47,7 @@ Si matplotlib no cabe: gráfico en el frontend con exportación a PNG.
 **D3 — Hora del reporte automático**: Saturno sincroniza ~6:47 a. m. (a veces ~12:48).
 Propuesta: snapshot y precálculo 8:30 a. m., con aviso si `saturno_updated_at` es de ayer.
 
-### Propuesta de cierre (Fase 0, 20/11/2026) — pendiente de validar con Luis
+### Cierre (Fase 0) — ✅ D1, D2 y D3 aprobadas por Luis el 21/11/2026
 
 **D1 → Opción A (Python reutilizado).** Comprobado:
 - matplotlib + dependencias (numpy, pillow, fonttools, kiwisolver, contourpy…) ocupan

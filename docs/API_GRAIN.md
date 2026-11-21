@@ -116,7 +116,8 @@ el ciclo (1.203 `PESADA SALIDA`, 97 `RECHAZADO` = 54 tickets).
 `gr_fusion_id`** (5 filas fusionadas), **`gr_quitada_at`, `gr_quitada_por`,
 `gr_quitada_por_email`** (0 hoy).
 - ⚠️ Los scripts no miran fusión ni "quitada". Las 5 filas fusionadas comparten
-  grupo/ticket con su destino, así que R03 **suma dos veces** su tonelaje (≈ 185 t hoy).
+  grupo/ticket con su destino, así que el legacy **suma dos veces** su tonelaje (185,38 t).
+  ✅ El portal las excluye (`gr_fusionada_en` o `gr_quitada_at` no nulos).
 - `registrado_at[:10]` es fecha UTC (después de las 8 p. m. de Caracas cae en el día siguiente).
 
 ### `saturno.lote_cosecha` (tabla, sin filtro de ciclo) — R03, R05
@@ -129,6 +130,22 @@ lo hace). 2.204 filas.
 (`S01-742cb71b`), `ha_sembrada`, `numero_ha`.
 - Todos los numéricos son **texto** (`tolva_*`: 142 nulos); el script hace `float(x or 0)`.
 - ⚠️ `_raw` es jsonb grande: no exponerlo en el chat.
+
+### `public.gr_v_fuente_cosecha` (vista, `eq_ciclo_id`) — R05
+Una fila por gándola SAP del ciclo (742 filas), con su estado de conciliación contra Saturno.
+Sin descripción en el catálogo; es la base de "Casos pendientes" del portal grAIn.
+`referencia_id` (= `ticket_sap`), `ciclo_id`, `codigo_up`, `lote_id` y `codigo_lote` (siempre
+nulos), `etiqueta` (`la gandola`), `ubicacion` (`G10, gandola 0000950420`), `llegada_at`,
+`fecha_entrega`, `fecha_envio_saturno`, **`sin_registro_saturno`** (bool; 5 en `true` el
+21/11), `guias_insai` (texto con `, ` si son varias; solo en los pendientes),
+`dias_sin_conciliar` (solo en los pendientes), `ton_saturno`, `peso_a_pagar_sap`.
+- Para R05 el peso se toma de `v_sap_guias.peso_neto`, que es el que usa el mensaje real.
+
+### `public.gr_lote_fuera_programa` (tabla, `eq_ciclo_cosecha_id`) — referencia
+*Lotes fuera del programa por ciclo. fuera: el lote entero no suma ha, rendimiento, cierre de
+la UP, cosechadora ni proyección. parcial: cuenta least(ha, ha_programa) y solo sus
+guias_programa.* 6 filas (G10: 5 `fuera`, 1 `parcial`). `fn_cosecha_por_lote_interna.fuera_programa`
+marca solo los `fuera`.
 
 ### `saturno.cosecha` (tabla, `eq_ciclo_cosecha_id`) — aviso de sincronización (D3)
 958 filas. `cosecha_id`, `unidad_produccion_id`, `ciclo_cosecha_id`, `_raw`,
@@ -146,8 +163,10 @@ lo hace). 2.204 filas.
 `peso_a_pagar`, `precio_pagar`, `situacion`, `ticket_sap`, `centro`, `uploaded_at`,
 `guia_insai_1..3`, `origen_saturno`, `codigo_proveedor_sap`, `nombre_proveedor_sap`,
 `ind_borrado` (79 true), `gr_excluida` (32 true), `gr_fusionado_en`.
-- Preferir `v_sap_guias` (ya una fila por guía); si se usa esta tabla, excluir `ind_borrado`
-  y `gr_excluida`.
+- Preferir `v_sap_guias` (ya una fila por guía; excluye los tickets absorbidos por fusión
+  `gr_fusionado_en`). Ojo: 47 de los 55 rechazados tienen `ind_borrado = true` y aun así
+  siguen en `v_sap_guias`; todos tienen registro de venta en grAIn, así que son gándolas
+  reales (no filtrarlos en R03).
 
 ### `public.gr_incidencias` (tabla, `eq_ciclo_cosecha_id`) — R07 (Fase 4)
 429 filas aprox. `id`, `lote_id`, `up_code`, `titulo`, `descripcion`, `tipo`, `estado`,
@@ -161,6 +180,7 @@ lo hace). 2.204 filas.
 ## Lista blanca propuesta para `consultar_grain` (Fase 3)
 `fn_cosecha_por_lote_interna`, `public.gr_v_bot_up`, `public.gr_v_estimacion_up`,
 `public.gr_pnl_up_resumen` (forzando filtro de fecha), `public.gr_gandola_rechazada`,
+`public.gr_v_fuente_cosecha`, `public.gr_lote_fuera_programa`,
 `public.v_sap_guias`, `public.gr_v_cosecha_lote`, `public.gr_v_cosecha_entregas`,
 `public.gr_incidencias`, `saturno.cosecha` (sin `_raw`). Pasar al modelo las descripciones del
 catálogo de esas tablas.

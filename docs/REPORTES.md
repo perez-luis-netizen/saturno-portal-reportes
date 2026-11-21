@@ -21,20 +21,35 @@
 - **Punto de equilibrio** (t/ha) = `costo_total_real` / `ha_sembradas` (del P&L) / precio
   (340 USD/t por defecto).
 - **UP terminada** = la UP tiene al menos un lote en `fn_cosecha_por_lote_interna` y todos
-  tienen `lote_cerrado = true`. (Mismo criterio en R01 y R02.)
+  tienen `lote_cerrado = true`, **sin contar los lotes `fuera_programa`** ✅. (Mismo criterio en
+  R01 y R02.)
 - **Regiones** ✅: vienen de `gr_v_bot_up.region_cosecha` (por UP). Oriente = Guárico + Sur
   de Aragua; Occidente = Portuguesa, Yaracuy, Lara, Barinas, Cojedes. Con esa agrupación se
   reproducen exactamente 3,34 y 5,41 t/ha del 16/11.
 - **Parámetros configurables** ✅: precio USD/t, umbral rojo, umbral para mostrar nombre de
   finca y menciones de R02 pasan a ser configurables en el portal (con los valores actuales
   por defecto).
-- **Lotes `fuera_programa`** ⚠️: campo nuevo de `fn_cosecha_por_lote_interna` (5 lotes de G10
-  el 20/11). Los scripts no lo miran: entran en "UP terminada" y en rendimientos si se cierran.
+- **Lotes `fuera_programa`** ✅ se excluyen de avance, rendimiento y "UP terminada" (y de
+  R04/R06). Campo nuevo de `fn_cosecha_por_lote_interna`; viene de
+  `public.gr_lote_fuera_programa` (decisión del 18/11, caso G10). grAIn ya les pone 0 ha, así
+  que en la práctica solo cambia el criterio de "UP terminada": **G10 pasa a finalizada** (sus 5
+  lotes del programa están cerrados) y en R02 su etiqueta pasa de `(5/10)` a `(5/5)`. El lote
+  `parcial` (L06-G10, 18 de 48,78 ha) no viene marcado: la función ya lo ajusta.
 - **Paridad (importante para D1)**: los scripts usan `round()` de Python (redondeo bancario:
   `round(88.5) = 88`) y el formateo `f"{x:,.2f}"`. Portar a JS exige replicar ambos.
 - Los scripts leen `motivos_rechazo.json` y `notas_up.json` **junto al script**
   (`legacy/scripts/`), pero en el repo están en `legacy/datos/`. Para correr los scripts tal
   cual hay que copiarlos allí; si no, R03 sale todo "Por confirmar" y R02 sin notas.
+
+### Diferencias aprobadas respecto a los scripts legacy (21/11)
+Las pruebas de paridad comparan contra el texto legacy **con estas correcciones aplicadas**
+(cada una con su propio caso de prueba):
+1. R01: dos líneas nuevas de rendimiento por región con "ha cerradas".
+2. R01/R02: lotes `fuera_programa` excluidos de "UP terminada".
+3. R02: `fecha_referencia <= hoy Caracas` en el P&L.
+4. R03: registros fusionados o quitados excluidos.
+5. R03: peso de pendientes = Saturno sin corregir (sin el cambio a SAP por > 80 t).
+6. R02: precio, umbrales y menciones salen de la configuración (mismos valores por defecto).
 
 ### Comprobación con el snapshot del 16/11
 | Cifra | Reportada 16/11 | Recalculada con snapshot |
@@ -199,15 +214,17 @@
   5. **Vendida** (= registrada): tiene al menos un registro en `gr_gandola_rechazada`.
      t = Σ `peso_rechazado_t`; comprador = el del primer registro; "sin precio" si algún
      registro no tiene `precio_usd_t`.
-     - ⚠️ **Fusiones**: el script no excluye registros con `gr_fusionada_en` (ni con
-       `gr_quitada_at`). El 20/11 hay 5 fusionados que comparten grupo/ticket con su destino,
-       por lo que su tonelaje se suma dos veces (≈ 185 t en G20, G04, G22, G15, G07). Ver
-       preguntas abiertas.
-  6. **Pendiente por registrar**: solo SAP. t = toneladas Saturno de sus guías; si > 80 t
-     (tolva mal cargada) se usa `peso_neto` de SAP. Si ninguna guía cruza con Saturno,
-     t = 0 (no se usa el peso SAP).
-     - ⚠️ En SAP **todos** los rechazos tienen `peso_neto = 0`, así que la regla de > 80 t
-       deja la gándola en 0 t, igual que el caso sin guía. El 20/11 no había pendientes.
+     - ✅ **Fusiones**: se **excluyen** los registros con `gr_fusionada_en` o `gr_quitada_at`
+       no nulos. El script legacy no lo hacía y sumaba dos veces 5 registros (185,38 t en G20,
+       G04, G22, G15, G07): con datos del 20/11 el total baja de 5.054,46 t a 4.869,08 t.
+  6. **Pendiente por registrar**: solo SAP. t = toneladas Saturno de sus guías. Si ninguna
+     guía cruza con Saturno, t = 0.
+     - ✅ Se usa el **peso de Saturno sin corregir**, aunque pase de 80 t. El script legacy
+       cambiaba a `peso_neto` de SAP, pero SAP registra todos los rechazos con peso 0, así que
+       la gándola quedaba en 0 t. El 20/11 no había pendientes.
+     - Los tickets rechazados con `ind_borrado = true` en `sap_entregas` (47) siguen
+       apareciendo en `v_sap_guias` y todos tienen su registro de venta en grAIn: son gándolas
+       reales y se cuentan (igual que el legacy).
   7. Región = `region_cosecha` de la UP, o "Sin región".
   8. **Motivo** (prioridad): `por_ticket[ticket]` → `por_up[UP]` → `por_defecto` →
      `"Por confirmar"`. Un motivo por UP aplica a **todas** las gándolas de esa UP.
@@ -279,25 +296,71 @@
     (28 lotes tienen fecha; 13 de ellos ya no están reabiertos).
 - Requiere snapshots diarios en la BD auxiliar (Fase 2).
 
-## R05 — Recordatorio de guías SAP que faltan en Saturno
-- No existe script. Todas las edades; "(1 día)" en singular.
-- Propuesta de cruce: guías de `public.v_sap_guias` del ciclo cuya `guia_insai` no cruza con
-  `saturno.lote_cosecha.guia_cosecha` con la misma regla de R03 (exacta o sufijo). Indicio: en
-  R03 un ticket "sin UP" significa "guía no está en Saturno". Edad = hoy − `fecha_entrega`.
-  Agrupar por técnico (`gr_v_bot_up.tecnico_responsable`, confirmado en la API). ❓
-- ❓ Necesitamos un mensaje real ya enviado como plantilla, y si incluye guías RECHAZADO.
-- No confundir con `motivo_no_cerrado = "hay guías sin par en SAP"` (10 lotes en el
-  snapshot), que es el caso inverso (guía de Saturno sin SAP).
+## R05 — Recordatorio de guías INSAI en SAP que faltan en Saturno ✅
+- No existe script. Formato tomado del mensaje real del 16/11 enviado por Luis.
+- **Fuente** (descubierta en Fase 0): `public.gr_v_fuente_cosecha` (`eq_ciclo_id`) con
+  `sin_registro_saturno = true`. Es la misma base de "Casos pendientes" del portal grAIn.
+  Los 11 tickets del mensaje del 16/11 están en esa vista (hoy ya conciliados) y coinciden en
+  UP, fecha, guías, peso y técnico.
+  - Ticket = `referencia_id`; UP = `codigo_up`; fecha = `fecha_entrega`; guías =
+    `guias_insai` (separadas por `, `).
+  - **Peso = `peso_neto` de `v_sap_guias`** del ticket (el mensaje usa 16,66 t = neto, no
+    `peso_a_pagar_sap` = 15,923).
+  - Técnico = `gr_v_bot_up.tecnico_responsable` de la UP, abreviado a **primer nombre + primer
+    apellido** (4 palabras → 1.ª y 3.ª; 2–3 palabras → 1.ª y 2.ª). Sin técnico →
+    "Sin técnico asignado". Finca = `gr_v_bot_up.finca`.
+  - Días = hoy − `fecha_entrega` (= `dias_sin_conciliar`). Todas las edades.
+- **Parámetro**: fecha límite (por defecto hoy + 2 días), con el día de la semana en minúsculas.
+- **Orden**: técnicos por cantidad de gándolas desc. (empate: nombre); UP dentro del técnico
+  por cantidad desc. (empate: código); tickets por fecha asc. y luego peso asc.
+- **Formato** (texto fijo tal cual el mensaje real; valores ilustrativos):
+  ```
+  🚛 GUÍAS INSAI CARGADAS EN SAP QUE FALTAN EN SATURNO 📋
+  (Corte grAIn dd/mm/aaaa)
+
+  Buen día equipo 👋 Tenemos N gándolas (~T t) que ya entraron a planta y están en SAP, pero sus guías INSAI no están cargadas en Saturno (o el número no coincide). Mientras no se carguen, esas toneladas no concilian y los lotes no pueden cerrar.
+
+  👉 Por favor, cada técnico revise sus casos, cargue la guía en Saturno (o corrija el número) y luego entre a su portal de grAIn → Casos pendientes para verificar y cerrarlos. Fecha límite: miércoles dd/mm ⏰
+
+  👤 Nombre Apellido (N gándolas)
+  🌽 P10 – Finca
+  * Ticket 0000000000 · dd/mm (5 días) · Guía INSAI 000000000000 · 16,66 t
+  * Ticket 0000000000 · dd/mm (1 día) · Guía INSAI 000000000000 / 000000000000 · 48,20 t
+
+  👤 …
+
+  Cualquier duda con algún caso me escriben. ¡Gracias! 🙌
+  ```
+  - T = Σ peso con 0 decimales; peso por ticket con 2 decimales; "1 gándola" / "N gándolas";
+    "(1 día)" / "(N días)"; guías unidas con ` / `; viñeta `* `; guion largo `–` entre UP y
+    finca; línea en blanco entre técnicos.
+  - Sin casos (propuesta): `✅ No hay guías INSAI de SAP pendientes por cargar en Saturno
+    (Corte grAIn dd/mm/aaaa).`
+- Hoy (21/11) saldrían 5 gándolas (~158 t): 3 de G10 y 2 de P10.
+- No confundir con `motivo_no_cerrado = "hay guías sin par en SAP"`, que es el caso inverso.
 
 ## R06 — Recordatorio de hectáreas cosechadas mayores a las efectivas
 - No existe script. El 20/11 no sale ningún lote (G05 ya fue corregida).
 - Condición: `ha_cosechadas - ha_efectivas >= 0,5` por lote
-  (`fn_cosecha_por_lote_interna`). `CONTEXTO_GRAIN.md` dice "sembradas/efectivas"; la fórmula
-  usa efectivas (efectivas = sembradas − perdidas).
+  (`fn_cosecha_por_lote_interna`, sin lotes `fuera_programa`). `CONTEXTO_GRAIN.md` dice
+  "sembradas/efectivas"; la fórmula usa efectivas (efectivas = sembradas − perdidas).
 - Con el snapshot del 16/11 salen 5 lotes: 4 de G05 (cosechadas ≈ 2× efectivas) y 1 de P25
   (22,74 vs 22,24).
-- Propuesta: agrupar por técnico (`tecnico_responsable`) y UP; línea por lote con
-  `codigo_lote`, ha cosechadas, ha efectivas y diferencia. ❓ formato y destinatarios.
+- **Formato propuesto** (no hay mensaje real; sigue el estilo de R05, validar en Fase 1):
+  ```
+  🌾 LOTES CON HECTÁREAS COSECHADAS MAYORES A LAS EFECTIVAS 📋
+  (Corte grAIn dd/mm/aaaa)
+
+  Buen día equipo 👋 Tenemos N lotes donde las hectáreas cosechadas cargadas en Saturno superan a las efectivas en 0,5 ha o más. Mientras no se corrijan, el avance y el rendimiento de esos lotes salen distorsionados.
+
+  👉 Por favor, cada técnico revise sus lotes y corrija las hectáreas en Saturno. Fecha límite: miércoles dd/mm ⏰
+
+  👤 Nombre Apellido (N lotes)
+  🌽 G05 – Finca
+  * L01 Nombre del lote · cosechadas 67,22 ha vs. efectivas 33,61 ha (+33,61 ha)
+
+  Cualquier duda con algún caso me escriben. ¡Gracias! 🙌
+  ```
 
 ## R07 — Motivos de bajo rendimiento (Fase 4)
 - Base: `motivos_vs_incidencias_2026.xlsx` (no disponible aún) + `public.gr_incidencias`.

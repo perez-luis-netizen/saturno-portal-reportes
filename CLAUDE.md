@@ -26,10 +26,11 @@ anterior: una sesión de Claude con `GRAIN_API_KEY` que corría 3 scripts de Pyt
 
 ## Stack
 - UI: Next.js (App Router) + TypeScript + Tailwind + shadcn/ui, desplegado en Vercel
-- Motor de reportes: **decisión D1 en `docs/PROYECTO.md`** (recomendado: reutilizar la lógica
-  Python de `legacy/scripts/` como funciones serverless). No decidir sin validarlo con Luis.
-- BD auxiliar propia (Supabase o Neon): motivos de rechazo, notas por UP, snapshots diarios,
-  usuarios y log. **grAIn y Saturno nunca se escriben.**
+- Motor de reportes (D1 ✅): lógica Python de `legacy/scripts/` refactorizada en funciones
+  puras, expuesta como funciones Python de Vercel; PNG con matplotlib.
+- BD auxiliar propia (D2 ✅): Supabase propio, distinto del de grAIn: motivos de rechazo, notas
+  por UP, snapshots diarios, usuarios y log. **grAIn y Saturno nunca se escriben.**
+- Reporte del día (D3 ✅): Vercel Cron `30 12 * * *` UTC (8:30 a. m. Caracas).
 - IA: Anthropic API (`@anthropic-ai/sdk`) con tool use
 - Auth: login con lista blanca de correos del equipo
 
@@ -43,7 +44,8 @@ anterior: una sesión de Claude con `GRAIN_API_KEY` que corría 3 scripts de Pyt
 - Formato de números venezolano: `2.687,11`. Negrita de WhatsApp = `*texto*`.
 - `motivos_rechazo` es de **solo agregar**: nunca sobrescribir ni borrar un motivo existente.
 - Paridad: los reportes del portal deben dar exactamente el mismo texto que los scripts de
-  `legacy/scripts/` con los mismos datos (pruebas en `tests/paridad/`).
+  `legacy/scripts/` con los mismos datos (pruebas en `tests/paridad/`), salvo las diferencias
+  aprobadas por Luis listadas en `docs/REPORTES.md` ("Diferencias aprobadas").
 - Los datos incluyen nombres de productores y pérdidas proyectadas: todo detrás de login.
 
 ## Forma de trabajar
