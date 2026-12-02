@@ -13,10 +13,10 @@
 - ✅ `SUPABASE_*` y `BUCKET_*` actuales son de otros proyectos: Luis los elimina.
 
 ## Pendientes
-1. **BD auxiliar (bloquea la aceptación de la Fase 1)**: crear un proyecto Supabase nuevo
-   (plan gratis) solo para el portal y pasar su cadena de conexión Postgres como `APP_DB_URL`
-   en el entorno, y permitir su host en la red del entorno. Con eso aplico
-   `db/migraciones/` y migro los motivos.
+1. **BD auxiliar**: Luis creó el proyecto Supabase y corrió `db/migraciones/` en el SQL Editor
+   (02/12). Falta confirmar con `select count(*) from portal.motivos_rechazo;` (debe dar 10).
+   El entorno de Claude Code no puede conectarse a Postgres (solo HTTPS); `APP_DB_URL` se usará
+   desde Vercel (Fase 2).
 2. **R02 sin lo financiero** (Luis la revisa más adelante): implementada con los mismos emojis y la fecha de corte del P&L.
    Confirmar al verla.
 3. **R06**: formato propuesto (no hay mensaje real); Luis lo revisa más adelante.

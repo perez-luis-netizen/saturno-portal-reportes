@@ -26,6 +26,10 @@ Reportes: `r01` estatus de cosecha (+ PNG) · `r02` agrícola y financiero · `r
 rechazadas · `r05` guías INSAI en SAP que faltan en Saturno · `r06` ha cosechadas mayores a
 las efectivas. `--legacy` reproduce los scripts originales sin las correcciones aprobadas.
 
+Motivos, notas y parámetros salen de la BD auxiliar (`APP_DB_URL`). Si no hay conexión, el
+reporte no se genera; `--sin-bd` lo genera con `legacy/datos/` y lo avisa. El entorno de
+Claude Code solo tiene salida HTTPS: no llega a Postgres, así que ahí hay que usar `--sin-bd`.
+
 ## Pruebas
 ```bash
 python -m pytest

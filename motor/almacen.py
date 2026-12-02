@@ -20,6 +20,10 @@ PARAMETROS_R02 = {"r02.precio_usd_t": "precio_usd_t", "r02.umbral_rojo_usd": "um
                   "r02.umbral_nombre_pct": "umbral_nombre_pct", "r02.menciones": "menciones"}
 
 
+class ErrorAlmacen(RuntimeError):
+    """No se pudo usar la BD auxiliar. El mensaje es apto para el usuario (sin credenciales)."""
+
+
 class MotivoExistente(ValueError):
     """La UP ya tiene motivo en el ciclo: los motivos no se sobrescriben."""
 
@@ -57,7 +61,15 @@ class AlmacenPostgres:
         self._psycopg = psycopg
 
     def _conn(self):
-        return self._psycopg.connect(self.url, autocommit=True)
+        try:
+            return self._psycopg.connect(self.url, autocommit=True, connect_timeout=10)
+        except self._psycopg.OperationalError as e:
+            from urllib.parse import urlparse
+
+            u = urlparse(self.url)
+            detalle = str(e).replace(u.password, "***") if u.password else str(e)
+            raise ErrorAlmacen(f"No se pudo conectar con la BD auxiliar ({u.hostname}): "
+                               f"{detalle.splitlines()[0][:200]}") from None
 
     def motivos(self, ciclo: str) -> dict:
         m = {"por_up": {}, "por_ticket": {}, "por_defecto": None}

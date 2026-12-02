@@ -85,3 +85,13 @@ def test_pg_notas_y_parametros(bd):
     alm.guardar_parametro("r03.motivo_por_defecto", "Aflatoxina", "a@test")
     assert alm.opciones().precio_usd_t == 350
     assert alm.motivos(CICLO)["por_defecto"] == "Aflatoxina"
+
+
+def test_pg_sin_conexion_da_error_claro_sin_contrasena():
+    pytest.importorskip("psycopg")
+    from motor.almacen import ErrorAlmacen
+
+    alm = AlmacenPostgres("postgresql://usuario:secreto123@host-inexistente.invalid:6543/postgres")
+    with pytest.raises(ErrorAlmacen) as e:
+        alm.motivos(CICLO)
+    assert "host-inexistente.invalid" in str(e.value) and "secreto123" not in str(e.value)

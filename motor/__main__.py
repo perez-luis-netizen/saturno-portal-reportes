@@ -18,7 +18,7 @@ import os
 import sys
 
 from . import fuentes, r01_estatus, r02_financiero, r03_rechazos, r05_guias_insai, r06_ha_excedidas
-from .almacen import AlmacenJSON, AlmacenPostgres
+from .almacen import AlmacenJSON, AlmacenPostgres, ErrorAlmacen
 from .api import ClienteFixture, ClienteGrain, ErrorAPI
 from .formato import hoy_caracas
 from .opciones import Opciones
@@ -56,20 +56,29 @@ def main(argv=None) -> int:
     p.add_argument("--agricola", action="store_true", help="R02 sin la sección financiera")
     p.add_argument("--fecha-limite", type=dt.date.fromisoformat, help="R05/R06: fecha límite del recordatorio")
     p.add_argument("--legacy", action="store_true", help="sin las correcciones aprobadas (igual a los scripts)")
+    p.add_argument("--sin-bd", action="store_true",
+                   help="no usar la BD auxiliar: motivos y notas de legacy/datos/ (con aviso)")
     a = p.parse_args(argv)
 
     hoy = a.fecha or hoy_caracas()
     try:
         cliente = ClienteFixture(a.fixture) if a.fixture else ClienteGrain()
-        almacen = AlmacenPostgres() if os.environ.get("APP_DB_URL") else AlmacenJSON()
+        if os.environ.get("APP_DB_URL") and not a.sin_bd:
+            almacen = AlmacenPostgres()
+        else:
+            almacen = AlmacenJSON()
+            print("⚠️ Motivos de rechazo y notas tomados de legacy/datos/ (estado al 16/11/2026), "
+                  "no de la BD auxiliar.", file=sys.stderr)
         op = almacen.opciones(Opciones.legacy() if a.legacy else Opciones())
         for r in (REPORTES if a.reporte == "todos" else [a.reporte]):
             texto = generar(r, cliente, almacen, hoy, op, a.agricola, a.png, a.fecha_limite)
             if a.reporte == "todos":
                 print(f"\n===== {r.upper()} =====")
             print(texto)
-    except (ErrorAPI, DatosInsuficientes) as e:
+    except (ErrorAPI, DatosInsuficientes, ErrorAlmacen) as e:
         print(f"⚠️ No se pudo generar el reporte: {e}", file=sys.stderr)
+        if isinstance(e, ErrorAlmacen):
+            print("   Para generar igual con los motivos de legacy/datos/, use --sin-bd.", file=sys.stderr)
         return 2
     return 0
 
