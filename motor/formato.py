@@ -28,6 +28,15 @@ def plural(k: int, singular: str, plural_: str) -> str:
     return f"{k} {singular if k == 1 else plural_}"
 
 
+def sumar_dias_habiles(fecha: dt.date, dias: int) -> dt.date:
+    """Suma días hábiles saltando sábados y domingos (viernes + 2 = martes)."""
+    while dias > 0:
+        fecha += dt.timedelta(days=1)
+        if fecha.weekday() < 5:
+            dias -= 1
+    return fecha
+
+
 def nombre_corto(nombre: str | None) -> str:
     """Primer nombre + primer apellido: 'Sajida Sarali Zamora Heredia' -> 'Sajida Zamora'.
 

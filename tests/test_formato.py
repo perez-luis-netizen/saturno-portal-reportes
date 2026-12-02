@@ -1,4 +1,6 @@
-from motor.formato import n, nombre_corto, pct, plural
+import datetime as dt
+
+from motor.formato import n, nombre_corto, pct, plural, sumar_dias_habiles
 
 
 def test_numeros_venezolanos():
@@ -20,3 +22,11 @@ def test_nombre_corto():
     assert nombre_corto("Donis Palma") == "Donis Palma"
     assert nombre_corto("Juan Hernández Díaz") == "Juan Hernández"
     assert nombre_corto(None) == nombre_corto("  ") == "Sin técnico asignado"
+
+
+def test_dias_habiles():
+    d = dt.date
+    assert sumar_dias_habiles(d(2026, 11, 16), 2) == d(2026, 11, 18)  # lunes -> miércoles (mensaje real)
+    assert sumar_dias_habiles(d(2026, 11, 20), 2) == d(2026, 11, 24)  # viernes -> martes
+    assert sumar_dias_habiles(d(2026, 11, 21), 2) == d(2026, 11, 24)  # sábado -> martes
+    assert sumar_dias_habiles(d(2026, 11, 19), 1) == d(2026, 11, 20)  # jueves -> viernes

@@ -48,7 +48,7 @@ def test_r05_reproduce_mensaje_real_del_16_11(cliente):
 def test_r05_datos_reales(cliente):
     t = r05_guias_insai.texto(fuentes.cargar_r05(cliente, Opciones()), HOY)
     assert "Tenemos 5 gándolas (~158 t)" in t
-    assert "Fecha límite: domingo 22/11 ⏰" in t
+    assert "Fecha límite: martes 24/11 ⏰" in t  # viernes 20/11 + 2 días hábiles
     assert "👤 Domingo Miliani (3 gándolas)" in t and "👤 Sajida Zamora (2 gándolas)" in t
     assert "* Ticket 0000951049 · 18/11 (2 días) · Guía INSAI 71411260334 / 71411330337 · 46,38 t" in t
     assert "(1 día)" in t

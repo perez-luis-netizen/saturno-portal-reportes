@@ -9,7 +9,9 @@ from __future__ import annotations
 import datetime as dt
 from collections import defaultdict
 
-from .formato import DIAS_SEMANA, n, nombre_corto, plural
+from .formato import DIAS_SEMANA, n, nombre_corto, plural, sumar_dias_habiles
+
+DIAS_HABILES_LIMITE = 2  # fecha límite por defecto: hoy + 2 días hábiles (sin sábados ni domingos)
 
 
 def casos(datos: dict) -> list[dict]:
@@ -37,7 +39,7 @@ def texto(datos: dict, hoy: dt.date, fecha_limite: dt.date | None = None) -> str
     cs = casos(datos)
     if not cs:
         return f"✅ No hay guías INSAI de SAP pendientes por cargar en Saturno (Corte grAIn {hoy:%d/%m/%Y})."
-    limite = fecha_limite or hoy + dt.timedelta(days=2)
+    limite = fecha_limite or sumar_dias_habiles(hoy, DIAS_HABILES_LIMITE)
     total = sum(c["t"] or 0 for c in cs)
     m = ["🚛 GUÍAS INSAI CARGADAS EN SAP QUE FALTAN EN SATURNO 📋", f"(Corte grAIn {hoy:%d/%m/%Y})", "",
          f"Buen día equipo 👋 Tenemos {plural(len(cs), 'gándola', 'gándolas')} (~{n(total, 0)} t) que ya entraron "

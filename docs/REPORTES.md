@@ -320,7 +320,8 @@ Las pruebas de paridad comparan contra el texto legacy **con estas correcciones 
     Sin técnico →
     "Sin técnico asignado". Finca = `gr_v_bot_up.finca`.
   - Días = hoy − `fecha_entrega` (= `dias_sin_conciliar`). Todas las edades.
-- **Parámetro**: fecha límite (por defecto hoy + 2 días), con el día de la semana en minúsculas.
+- **Parámetro**: fecha límite, por defecto **hoy + 2 días hábiles** ✅ (salta sábados y domingos:
+  lunes → miércoles, viernes → martes), con el día de la semana en minúsculas.
 - **Orden**: técnicos por cantidad de gándolas desc. (empate: nombre); UP dentro del técnico
   por cantidad desc. (empate: código); tickets por fecha asc. y luego peso asc.
 - **Formato** (texto fijo tal cual el mensaje real; valores ilustrativos):

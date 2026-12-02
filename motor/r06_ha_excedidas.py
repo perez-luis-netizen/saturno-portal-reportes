@@ -8,11 +8,12 @@ from __future__ import annotations
 import datetime as dt
 from collections import defaultdict
 
-from .formato import DIAS_SEMANA, n, nombre_corto, plural
+from .formato import DIAS_SEMANA, n, nombre_corto, plural, sumar_dias_habiles
 from .opciones import Opciones
 from .reglas import lotes_programa
 
 TOLERANCIA_HA = 0.5
+DIAS_HABILES_LIMITE = 2  # fecha límite por defecto: hoy + 2 días hábiles (sin sábados ni domingos)
 
 
 def lotes_excedidos(datos: dict, op: Opciones = Opciones()) -> list[dict]:
@@ -25,7 +26,7 @@ def texto(datos: dict, hoy: dt.date, op: Opciones = Opciones(), fecha_limite: dt
     if not ls:
         return f"✅ No hay lotes con hectáreas cosechadas mayores a las efectivas (Corte grAIn {hoy:%d/%m/%Y})."
     ups = {u["codigo_up"]: u for u in datos["ups"]}
-    limite = fecha_limite or hoy + dt.timedelta(days=2)
+    limite = fecha_limite or sumar_dias_habiles(hoy, DIAS_HABILES_LIMITE)
     m = ["🌾 LOTES CON HECTÁREAS COSECHADAS MAYORES A LAS EFECTIVAS 📋", f"(Corte grAIn {hoy:%d/%m/%Y})", "",
          f"Buen día equipo 👋 Tenemos {plural(len(ls), 'lote', 'lotes')} donde las hectáreas cosechadas cargadas en "
          "Saturno superan a las efectivas en 0,5 ha o más. Mientras no se corrijan, el avance y el rendimiento de "
