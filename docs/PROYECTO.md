@@ -88,7 +88,7 @@ insertar, con autor y fecha; el vigente es el más reciente por clave), `notas_u
 - Proponer resolución de D1–D3
 - **Aceptación**: Luis valida catálogo y decisiones
 
-### Fase 1 — Motor + catálogo (✅ hecha el 21/11/2026, ver "Estado de la Fase 1")
+### Fase 1 — Motor + catálogo (✅ aceptada el 02/12/2026, ver "Estado de la Fase 1")
 - Refactorizar los scripts en funciones puras (datos → texto/PNG) con pruebas de paridad
 - Implementar R01–R03 y sus variantes; luego R05 y R06
 - BD auxiliar con motivos (solo agregar) y notas por UP, migrando los JSON de `legacy/datos/`
@@ -135,5 +135,6 @@ insertar, con autor y fecha; el vigente es el más reciente por clave), `notas_u
 - **BD auxiliar**: `db/migraciones/` (esquema `portal`; motivos de solo agregar forzados por
   trigger; RLS) probado contra Postgres 16 local. `AlmacenPostgres` listo; mientras no exista la
   BD, el motor lee `legacy/datos/` (`AlmacenJSON`).
-- **Pendiente para cerrar la aceptación**: crear el proyecto Supabase de la BD auxiliar y
-  aplicar las migraciones (ver preguntas abiertas). R04 pasa a la Fase 2 (requiere snapshots).
+- **BD auxiliar** ✅ creada en Supabase (proyecto propio, distinto de grAIn) y migrada desde el
+  SQL Editor el 02/12: `portal.motivos_rechazo` con los 10 motivos legacy.
+- **Fase 1 aceptada el 02/12/2026.** R04 pasa a la Fase 2 (requiere snapshots).
